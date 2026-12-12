@@ -1,102 +1,52 @@
 # ICC Gamma Toggle
 
-> 🎨 轻量级 Windows ICC/VCGT Gamma 开关工具，支持全局快捷键和系统托盘。
+> 一个 Windows 桌面工具，可将 ICC 或 ICM 配置文件中的 Gamma 校准应用到主显示器，并通过全局快捷键恢复启动时的 Gamma 曲线。
 
-![Python](https://img.shields.io/badge/Python-3.14+-blue?style=flat-square)
-![Platform](https://img.shields.io/badge/Platform-Windows-0078D7?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Tkinter](https://img.shields.io/badge/Tkinter-426B8D?style=flat-square)
+![Win32 API](https://img.shields.io/badge/Win32%20API-0078D4?style=flat-square)
+![Pillow](https://img.shields.io/badge/Pillow-46648B?style=flat-square)
+![pystray](https://img.shields.io/badge/pystray-46648B?style=flat-square)
+![MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-[English](https://github.com/luoxue3943/ICC-Gamma-Toggle/blob/master/README.md) | **中文**
-
----
-
-ICC Gamma Toggle 是一个轻量级 Windows 工具，可以通过全局快捷键快速启用或关闭 ICC/ICM 配置文件中的 VCGT Gamma 校准表。
-
-它不同于传统的 Windows ICC 配置文件切换，而是通过 `SetDeviceGammaRamp` 直接应用 VCGT Gamma 表，因此更像一个实时显示滤镜开关。
+[English](./README.md) | **简体中文**
 
 ---
 
-## ✨ 功能特点
+## ✨ 功能
 
-- 🎯 快速切换 ICC/ICM Gamma 效果
-- ⌨️ 支持全局快捷键
-- 🖥️ 支持系统托盘
-- 🔄 自动恢复原始 Gamma Ramp
-- 📂 自动保存设置
-- 🎨 直接读取 ICC 配置文件中的 VCGT/Gamma 表
-- ⚡ 轻量，依赖少
-- 🪟 原生 Windows 界面
-
----
-
-## ⚠️ 注意事项
-
-本工具只适用于包含 **VCGT（Video Card Gamma Table）** 的 ICC/ICM 配置文件。
-
-有些 ICC 配置文件只是颜色描述文件，不包含可见的 Gamma 校准数据。
-
-如果你的 ICC 文件没有 VCGT 表，就不会产生可见效果。
-
----
+- 将配置文件的 VCGT（显卡 Gamma 表）应用到主显示器，也可恢复程序启动时的 Gamma 曲线。
+- 支持通过全局快捷键、窗口按钮或系统托盘切换。
+- 保存配置文件路径、快捷键、界面语言和关闭到托盘偏好，可选在当前 Windows 用户登录时启动。
 
 ## 🚀 安装
 
-### 环境要求
+使用 Windows 10 或 11，以及带 Tkinter 的 Python 3.10 或更新版本。在仓库目录安装两个外部依赖并启动。
 
-- Windows 10 / 11
-- Python 3.10+
-
-### 安装依赖
-
-```bash
-pip install pystray pillow
-```
-
-### 运行
-
-```bash
+```powershell
+python -m pip install pystray pillow
 python ICC_Gamma_Toggle.py
 ```
 
-## ⌨️ 快捷键
+## ⌨️ 使用
 
-<ol>
-<li>点击「设置快捷键」</li>
-<li>按下想要设置的快捷键组合</li>
-<li>松开按键后自动确认</li>
-<li>按 Esc 可以清空快捷键</li>
-</ol>
+1. 选择一个包含表格型 VCGT 的 `.icc` 或 `.icm` 文件。
+2. 点击「设置快捷键」，按住修饰键，再按下并松开支持的按键，例如 **Ctrl+F5**。在录入状态按 **Esc** 可清除绑定。
+3. 按快捷键或点击「手动开启滤镜」应用校准。再次切换即可恢复基准。
+4. 启用关闭到托盘后，关窗时快捷键仍可用。双击托盘图标可打开窗口，托盘菜单可切换滤镜或退出。
 
-### 示例：
+## 🔧 实现原理
 
-```
-Ctrl + F5
-```
+[ICC_Gamma_Toggle.py](./ICC_Gamma_Toggle.py) 读取表格型 `vcgt` 标签，接受单通道或三通道的 8 位、16 位采样，并将每条 RGB 曲线插值为 256 个采样点。程序通过 GDI 的 `SetDeviceGammaRamp` 写入校准表，使用 Win32 的 `RegisterHotKey` 注册快捷键。界面由 Tkinter 提供，托盘和图标使用 pystray 与 Pillow。
 
-#### 🖥️ 系统托盘
+程序启动时读取当前 Gamma 曲线作为恢复基准，读取失败时使用线性表。关闭滤镜时会恢复该基准，正常退出时如果滤镜还开着，也会尝试恢复。配置保存在脚本所在目录的 `icc_toggle_config.json`，登录启动通过当前用户的 Windows Run 注册表项实现。
 
-- 关闭窗口时可以最小化到系统托盘
-- 双击托盘图标可以恢复窗口
-- 右键托盘图标：
-  - 切换滤镜
-  - 退出
+## ⚠️ 兼容性
 
-## 🔧 技术栈
+工具修改主显示器的 Gamma 曲线，Windows 中关联的 ICC 配置文件保持原样。配置文件须包含表格型 `vcgt` 标签。此 API 在 HDR 模式下的行为未定义，显示驱动、远程桌面和独占全屏应用也可能影响校准效果。Windows 有时会[返回写入成功，但没有实际应用曲线](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-setdevicegammaramp)。
 
-- Python
-- Tkinter
-- Win32 API (ctypes)
-- pystray
-- Pillow
+## 📜 许可与作者
 
-## 📜 许可证
+[MIT](./LICENSE) · [珞雪](https://github.com/luoxue3943)
 
-### MIT License
-
-## 🌌 作者
-
-Made by [@luoxue3943](https://github.com/luoxue3943)。
-
-```
-Build what you love, and the rest will follow.
-```
+内嵌地球图标的 Myna UI 署名和许可保留在源码内。

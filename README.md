@@ -1,102 +1,52 @@
 # ICC Gamma Toggle
 
-> 🎨 Lightweight Windows ICC/VCGT gamma toggle tool with global hotkeys and system tray support.
+> A Windows desktop utility that applies gamma calibration from an ICC or ICM profile to the primary display and restores the startup gamma ramp with a hotkey.
 
-![Python](https://img.shields.io/badge/Python-3.14+-blue?style=flat-square)
-![Platform](https://img.shields.io/badge/Platform-Windows-0078D7?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Tkinter](https://img.shields.io/badge/Tkinter-426B8D?style=flat-square)
+![Win32 API](https://img.shields.io/badge/Win32%20API-0078D4?style=flat-square)
+![Pillow](https://img.shields.io/badge/Pillow-46648B?style=flat-square)
+![pystray](https://img.shields.io/badge/pystray-46648B?style=flat-square)
+![MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-**English** | [中文](https://github.com/luoxue3943/ICC-Gamma-Toggle/blob/master/README_zh.md)
-
----
-
-ICC Gamma Toggle is a lightweight Windows utility that allows you to quickly enable or disable ICC/ICM VCGT gamma profiles using global hotkeys.
-
-Unlike traditional Windows ICC profile switching, this tool directly applies the VCGT gamma table through `SetDeviceGammaRamp`, making it behave more like a real-time display filter toggle.
+**English** | [简体中文](./README_zh.md)
 
 ---
 
 ## ✨ Features
 
-- 🎯 Instant ICC/ICM gamma toggle
-- ⌨️ Global hotkey support
-- 🖥️ System tray integration
-- 🔄 Restore original gamma ramp automatically
-- 📂 Auto-save settings
-- 🎨 Read VCGT/Gamma tables directly from ICC profiles
-- ⚡ Lightweight and dependency-minimal
-- 🪟 Native Windows UI
-
----
-
-## ⚠️ Important
-
-This tool only works with ICC/ICM profiles containing a **VCGT (Video Card Gamma Table)**.
-
-Some ICC profiles are only color description profiles and do not include visible gamma calibration data.
-
-If your ICC file has no VCGT table, the visual effect will not work.
-
----
+- Apply a profile's Video Card Gamma Table (VCGT) to the primary display and toggle back to the startup gamma ramp.
+- Switch with a global hotkey, the window button, or the system tray.
+- Save the profile path, hotkey, UI language, and close-to-tray preference. Optionally launch at sign-in for the current Windows user.
 
 ## 🚀 Installation
 
-### Requirements
+Use Windows 10 or 11 and Python 3.10 or later with Tkinter. From the repository directory, install the two external dependencies and launch the app.
 
-- Windows 10 / 11
-- Python 3.10+
-
-### Install dependencies
-
-```bash
-pip install pystray pillow
-```
-
-### Run
-
-```bash
+```powershell
+python -m pip install pystray pillow
 python ICC_Gamma_Toggle.py
 ```
 
-## ⌨️ Hotkeys
+## ⌨️ Usage
 
-<ol>
-<li>Click Set Hotkey</li>
-<li>Press your desired key combination</li>
-<li>Release to confirm</li>
-<li>Press Esc to clear the hotkey</li>
-</ol>
+1. Choose an `.icc` or `.icm` file containing a tabular VCGT.
+2. Click **Set Hotkey**, then hold a modifier and press and release a supported key, such as **Ctrl+F5**. Press **Esc** during capture to clear the binding.
+3. Press the hotkey or click **Enable Filter**. Toggle again to restore the baseline.
+4. With close-to-tray enabled, closing the window keeps the hotkey active. Double-click the tray icon to reopen the window. The tray menu can toggle the filter or exit the app.
 
-### Example:
+## 🔧 How it works
 
-```
-Ctrl + F5
-```
+[ICC_Gamma_Toggle.py](./ICC_Gamma_Toggle.py) reads the tabular `vcgt` tag, accepts one or three channels with 8- or 16-bit samples, and interpolates each RGB curve to 256 entries. The app sends the resulting ramp to GDI through `SetDeviceGammaRamp` and registers its hotkey through Win32 `RegisterHotKey`. Tkinter provides the window, while pystray and Pillow provide the tray integration and icon.
 
-#### 🖥️ System Tray
+The app reads the baseline at startup. If Windows cannot return it, the app uses an identity ramp. Turning the filter off restores that baseline, and normal exit attempts the same restoration if the filter is active. Settings live in `icc_toggle_config.json` beside the script. The optional sign-in setting uses the current user's Windows Run entry.
 
-- Closing the window can minimize the app to the tray
-- Double-click tray icon to restore window
-- Right-click tray icon:
-  - Toggle filter
-  - Exit
+## ⚠️ Compatibility
 
-## 🔧 Tech Stack
+The tool changes the primary display's gamma ramp while leaving its Windows ICC profile association in place. It requires a tabular `vcgt` tag. HDR behavior is undefined. Display drivers, Remote Desktop, or exclusive fullscreen apps can also affect whether the ramp takes effect. Windows may [report success without applying the ramp](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-setdevicegammaramp).
 
-- Python
-- Tkinter
-- Win32 API (ctypes)
-- pystray
-- Pillow
+## 📜 License and author
 
-## 📜 License
+[MIT](./LICENSE) · [Luoxue](https://github.com/luoxue3943)
 
-### MIT License
-
-## 🌌 Author
-
-Made by [@luoxue3943](https://github.com/luoxue3943)。
-
-```
-Build what you love, and the rest will follow.
-```
+The embedded globe icon's Myna UI attribution is included in the source.
